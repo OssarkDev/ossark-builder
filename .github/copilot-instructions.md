@@ -17,8 +17,9 @@ This is a modern WordPress theme boilerplate built with **ACF blocks**, **Webpac
 ## Development Workflow
 
 ### Versioning & Changelog (Boilerplate Maintenance)
-- **Always update `CHANGELOG.md`** with every meaningful change or feature addition to keep upgrade history clear.
-- **Update theme version in `style.css`** (`Version: X.XX`) and sync with `package.json` (`"version": "X.Y.Z"`) when introducing updates.
+- These versions and the changelog represent releases of the **boilerplate itself**, not project-specific customizations. Update them only while maintaining this boilerplate repository; do not bump them for ongoing changes to derived client themes.
+- **Always update `CHANGELOG.md`** with every meaningful boilerplate change or feature addition to keep upgrade history clear.
+- For a boilerplate release, update the theme version in `style.css` (`Version: X.XX`) and sync `package.json` plus `package-lock.json` (`"version": "X.Y.Z"`).
 - Group changelog entries under standard headings (`Added`, `Changed`, `Fixed`, `Removed`) and provide a step-by-step **Migration Recipe** for significant features so older client themes can easily be upgraded.
 
 ### Build Commands

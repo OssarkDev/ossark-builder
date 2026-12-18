@@ -219,16 +219,14 @@ function ossark_parse_template_parts_from_file( string $file_path ): array {
 }
 
 /**
- * Render a single template part with editor wrapper chrome.
+ * Render a single template part inside an editor preview wrapper.
  *
- * @param string $slug          Template part slug (e.g. 'service-hero').
- * @param array  $args          Arguments passed to get_part.
- * @param int    $post_id       Current post ID.
- * @param string $template_name Source template file name.
- * @param string $position      'before' or 'after'.
+ * @param string $slug     Template part slug (e.g. 'service-hero').
+ * @param array  $args     Arguments passed to get_part.
+ * @param string $position 'before' or 'after'.
  * @return string Rendered HTML.
  */
-function ossark_render_single_template_part( string $slug, array $args, int $post_id, string $template_name, string $position ): string {
+function ossark_render_single_template_part( string $slug, array $args, string $position ): string {
     $template_path = 'components/' . $slug . '/' . $slug . '.php';
     $resolved      = locate_template( $template_path );
 
@@ -236,11 +234,7 @@ function ossark_render_single_template_part( string $slug, array $args, int $pos
         return '';
     }
 
-    $is_component = 'component' === $position;
-
     $level = ob_get_level();
-    // Standalone components get empty args, so quieten notices from missing keys.
-    $prev_reporting = $is_component ? error_reporting( error_reporting() & ~( E_WARNING | E_NOTICE | E_DEPRECATED ) ) : null;
     ob_start();
     try {
         include $resolved;
@@ -251,43 +245,26 @@ function ossark_render_single_template_part( string $slug, array $args, int $pos
         }
         $rendered_content = '';
     }
-    if ( null !== $prev_reporting ) {
-        error_reporting( $prev_reporting );
-    }
 
     if ( false === $rendered_content || '' === trim( $rendered_content ) ) {
-        // Standalone components may need arguments or live data to render;
-        // still list them so every part is visible in the editor.
-        if ( ! $is_component ) {
-            return '';
-        }
-        $rendered_content = '<p class="ossark-editor-template-part__empty">This component renders nothing without arguments or data.</p>';
+        return '';
     }
 
     $labels = [
-        'before'    => [ 'ossark-editor-template-part--before', 'Top Template Part' ],
-        'after'     => [ 'ossark-editor-template-part--after', 'Bottom Template Part' ],
-        'component' => [ 'ossark-editor-template-part--component', 'Component' ],
+        'before' => 'ossark-editor-template-part--before',
+        'after'  => 'ossark-editor-template-part--after',
     ];
 
-    list( $pos_class, $badge_tag ) = $labels[ $position ] ?? $labels['after'];
+    $pos_class = $labels[ $position ] ?? $labels['after'];
 
     return sprintf(
         '<div class="ossark-editor-template-part %s" data-part="%s">
-            <div class="ossark-editor-template-part__badge">
-                <span class="ossark-editor-template-part__badge-tag">%s</span>
-                <span class="ossark-editor-template-part__badge-name">components/%s/</span>
-                <span class="ossark-editor-template-part__badge-file">(from %s)</span>
-            </div>
             <div class="ossark-editor-template-part__body">
                 %s
             </div>
         </div>',
         esc_attr( $pos_class ),
         esc_attr( $slug ),
-        esc_html( $badge_tag ),
-        esc_html( $slug ),
-        esc_html( $template_name ),
         $rendered_content
     );
 }
@@ -325,22 +302,6 @@ function ossark_get_editor_template_parts_data( int $post_id = 0, string $templa
         $footer_parts = array_merge( $found['before'], $found['after'] );
     }
 
-    // Any component folder not called by the files above (cookie banner, map, ...).
-    $used_slugs = array_column(
-        array_merge( $header_parts, $parsed['before'], $parsed['after'], $footer_parts ),
-        'slug'
-    );
-    $component_parts = [];
-    foreach ( glob( get_template_directory() . '/components/*', GLOB_ONLYDIR ) ?: [] as $dir ) {
-        $slug = basename( $dir );
-        if ( file_exists( $dir . '/' . $slug . '.php' ) && ! in_array( $slug, $used_slugs, true ) ) {
-            $component_parts[] = [
-                'slug' => $slug,
-                'args' => [],
-            ];
-        }
-    }
-
     // Set up post context so get_field(), the_title(), etc. receive correct values
     global $post;
     $original_post = $post;
@@ -354,23 +315,19 @@ function ossark_get_editor_template_parts_data( int $post_id = 0, string $templa
     $after_html  = '';
 
     foreach ( $header_parts as $part ) {
-        $before_html .= ossark_render_single_template_part( $part['slug'], $part['args'], $post_id, 'header.php', 'before' );
+        $before_html .= ossark_render_single_template_part( $part['slug'], $part['args'], 'before' );
     }
 
     foreach ( $parsed['before'] as $part ) {
-        $before_html .= ossark_render_single_template_part( $part['slug'], $part['args'], $post_id, $template_name, 'before' );
+        $before_html .= ossark_render_single_template_part( $part['slug'], $part['args'], 'before' );
     }
 
     foreach ( $parsed['after'] as $part ) {
-        $after_html .= ossark_render_single_template_part( $part['slug'], $part['args'], $post_id, $template_name, 'after' );
+        $after_html .= ossark_render_single_template_part( $part['slug'], $part['args'], 'after' );
     }
 
     foreach ( $footer_parts as $part ) {
-        $after_html .= ossark_render_single_template_part( $part['slug'], $part['args'], $post_id, 'footer.php', 'after' );
-    }
-
-    foreach ( $component_parts as $part ) {
-        $after_html .= ossark_render_single_template_part( $part['slug'], $part['args'], $post_id, 'not called by a template', 'component' );
+        $after_html .= ossark_render_single_template_part( $part['slug'], $part['args'], 'after' );
     }
 
     if ( $editing_post ) {
@@ -389,7 +346,6 @@ function ossark_get_editor_template_parts_data( int $post_id = 0, string $templa
         'after_html'      => $after_html,
         'before_slugs'    => array_column( array_merge( $header_parts, $parsed['before'] ), 'slug' ),
         'after_slugs'     => array_column( array_merge( $parsed['after'], $footer_parts ), 'slug' ),
-        'component_slugs' => array_column( $component_parts, 'slug' ),
     ];
 }
 

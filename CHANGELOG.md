@@ -4,6 +4,7 @@ All notable changes to the OSSARK Builder WordPress theme are documented in this
 This project follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
 Theme version is tracked in `style.css` (`Version: X.XX`) and `package.json` (`"version": "X.Y.Z"`).
+These versions and this changelog represent releases of the boilerplate. They are the baseline used to upgrade derived themes and must not be incremented for ongoing project-specific changes after a site is created from the boilerplate.
 
 ---
 
@@ -15,7 +16,7 @@ When upgrading an older theme to the latest boilerplate structure, an AI agent s
    - Check `style.css` for `Version: X.XX` and `package.json` for `"version": "X.Y.Z"`.
    - Inspect existing directory structure (e.g. `components/blocks/` vs `blocks/`, `components/parts/` vs `components/{slug}/`, `functions.php` includes, and Webpack config).
 2. **Determine Target Migration Path**:
-   - Identify all version milestones between the source version and target version (`3.25.0`).
+   - Identify all version milestones between the source version and target version (`3.26.0`).
    - Execute the **Migration Recipes** chronologically from oldest to newest.
 3. **Execute Step-by-Step File & Code Changes**:
    - Create missing directories and move files according to the architectural milestones.
@@ -27,20 +28,20 @@ When upgrading an older theme to the latest boilerplate structure, an AI agent s
    - Run `npm install` to install/update dependencies (`lenis`, `slick-carousel`, `lottie-web`, etc.).
    - Run `npm run build` (or `npm run build:dev`) and ensure Webpack compiles without errors.
    - Verify that all block and part templates resolve with `get_block()` and `get_part()`.
-   - Ensure `style.css` and `package.json` are bumped to `Version: 3.25` and `"version": "3.25.0"`.
+   - Ensure `style.css` and `package.json` are bumped to `Version: 3.26` and `"version": "3.26.0"`.
 
 ### AI Agent Prompt Template
-> *"Please read CHANGELOG.md and upgrade this WordPress theme from its current version to version 3.25.0 by executing the migration recipes in chronological order. Ensure directory structures, Webpack configuration, theme includes, editor integration, and build scripts are fully aligned with the latest architecture, and run `npm run build` to verify."*
+> *"Please read CHANGELOG.md and upgrade this WordPress theme from its current version to version 3.26.0 by executing the migration recipes in chronological order. Ensure directory structures, Webpack configuration, theme includes, editor integration, and build scripts are fully aligned with the latest architecture, and run `npm run build` to verify."*
 
 ---
 
-## Target Architecture Overview (v3.25.0)
+## Target Architecture Overview (v3.26.0)
 
 ```text
 theme-root/
 ├── 404.php, archive.php, footer.php, functions.php, header.php, index.php, page.php, search.php, single.php
-├── style.css                      (Version: 3.25)
-├── package.json                   (version: 3.25.0, scripts for dev/build/make:block/make:part)
+├── style.css                      (Version: 3.26)
+├── package.json                   (version: 3.26.0, scripts for dev/build/make:block/make:part)
 ├── theme.json                     (contentSize: 100%, wideSize: 100%)
 ├── webpack.config.js              (entry: main & editor, Sass loadPaths, splitChunks)
 ├── acf-json/                      (Auto-synced ACF field groups)
@@ -96,6 +97,31 @@ theme-root/
 │   └── privacy-policy.php         (Variable-driven, feature-toggled privacy policy)
 └── woocommerce/                   (Full override templates for shop, cart, checkout, myaccount)
 ```
+
+---
+
+## [3.26.0] - 2026-12-18 (Cleaner Editor Template Previews)
+
+### Changed
+- Editor template-part previews now contain only rendered part markup. The "Top Template Part", "Bottom Template Part", and "Component" badges have been removed.
+- Version and changelog updates are now explicitly limited to boilerplate releases. Derived client themes should retain the inherited baseline version rather than incrementing it for project-specific work.
+
+### Removed
+- Components that are not called by a page template, `header.php`, or `footer.php` are no longer auto-rendered after the editor content. This prevents response-only fragments such as the AJAX example from appearing beneath the footer.
+- Obsolete badge and standalone-component styles from the editor template-parts stylesheet.
+
+### Fixed
+- `package-lock.json` now matches the boilerplate package version.
+
+---
+
+#### 🛠️ Migration Recipe (Upgrading from v3.25.0 to v3.26.0)
+1. **Remove editor badges**:
+   Update `ossark_render_single_template_part()` in `include/editor_template_parts.php` so it returns the rendered part without badge markup, and remove the badge selectors from `assets/editor-styles.css`.
+2. **Limit previews to referenced parts**:
+   Remove the standalone component-folder scan and the `component` render position from `include/editor_template_parts.php`. Keep only parts discovered in the active template, `header.php`, and `footer.php`.
+3. **Update boilerplate release metadata**:
+   Set `style.css` to `Version: 3.26`, and set both `package.json` and the root `package-lock.json` entries to `"version": "3.26.0"`. Apply these version changes only in the boilerplate repository, then run `npm run build`.
 
 ---
 
